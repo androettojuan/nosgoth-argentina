@@ -149,16 +149,19 @@ function itemDeOferta(o, id) {
   };
 }
 
-// Talentos: en el juego original se desbloqueaban subiendo de nivel la clase.
-// Como no hay progresión, se regalan todos (una sola vez por cuenta).
+// Talentos: en el juego original se desbloqueaban subiendo de nivel la clase. Clases: Prophet, Vanguard, Scout,
+// Beastmaster, Sentinel, Summoner y Deceiver se compraban (llave de acceso en el inventario).
+// Como no hay progresión ni pagos, se regalan todos (una sola vez por cuenta).
 function asegurarTalentos(uid) {
   const items = leerJson('inventarios', uid, []);
   const tiene = new Set(items.map((i) => i.i32_templateid));
-  const faltan = require('./tienda').ofertas().filter((o) => o.s_type === 'Perk' && !tiene.has(o.i32_templateid));
+  const tienda = require('./tienda');
+  const faltan = [...tienda.ofertas().filter((o) => o.s_type === 'Perk'), ...tienda.clavesDeClase()]
+    .filter((o) => !tiene.has(o.i32_templateid));
   if (!faltan.length) return;
   for (const o of faltan) items.push({ ...itemDeOferta(o, '9' + String(o.i32_templateid).padStart(15, '0')), s_source_type: 'Unlock' });
   guardarJson('inventarios', uid, items);
-  console.log(`[${new Date().toISOString().slice(11, 23)}] inventario ${uid}: regalados ${faltan.length} talentos`);
+  console.log(`[${new Date().toISOString().slice(11, 23)}] inventario ${uid}: regalados ${faltan.length} talentos y clases`);
 }
 
 // Compra: descuenta oro o runas y agrega el ítem al inventario guardado.

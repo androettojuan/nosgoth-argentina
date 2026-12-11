@@ -23,7 +23,8 @@ function catalogo() {
   for (const [tid, aid, , tipo, subtipo, clase, rareza, , , desc, nombreEn, descEn] of leerTsv('plantillas.tsv')) {
     const t = Number(tid);
     const a = Number(aid);
-    if (!t || !a || !tipo || EXCLUIDOS.has(tipo)) continue;
+    // Las llaves de clase no se venden, pero se regalan (ver clavesDeClase): quedan en el catálogo interno.
+    if (!t || !a || !tipo || (EXCLUIDOS.has(tipo) && tipo !== 'ClassAccessKey')) continue;
     const [oro, gemas] = PRECIO[rareza] || PRECIO.Common;
     lista.push({
       i32_templateid: t, i32_archetypeid: a, b_permanent: true, b_active: true, i32_quantity: 1, i32_duration: 0, i32_expiry: 0,
@@ -44,12 +45,18 @@ function ofertas() {
   // Límite opcional para pruebas: datos/max-ofertas.txt
   const f = path.join(__dirname, 'datos', 'max-ofertas.txt');
   const max = fs.existsSync(f) ? Number(fs.readFileSync(f, 'utf8').trim()) : 0;
-  const lista = catalogo();
+  const lista = catalogo().filter((o) => !EXCLUIDOS.has(o.s_type));
   return max > 0 ? lista.slice(0, max) : lista;
 }
 
 function porId(offerId) {
-  return catalogo().find((o) => o.i32_offerid === Number(offerId));
+  return ofertas().find((o) => o.i32_offerid === Number(offerId));
 }
 
-module.exports = { ofertas, porId };
+// Llaves de acceso de cada clase ("allows you to play as the X class while in your inventory"): Prophet, Vanguard,
+// Scout, Beastmaster, Sentinel, Summoner, Deceiver. Sin el artefacto genérico "Class Unlock Artifact".
+function clavesDeClase() {
+  return catalogo().filter((o) => o.s_type === 'ClassAccessKey' && o.s_class !== 'ClassAccessKey');
+}
+
+module.exports = { ofertas, porId, clavesDeClase };
