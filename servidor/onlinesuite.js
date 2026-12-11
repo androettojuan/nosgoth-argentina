@@ -156,12 +156,12 @@ function asegurarTalentos(uid) {
   const items = leerJson('inventarios', uid, []);
   const tiene = new Set(items.map((i) => i.i32_templateid));
   const tienda = require('./tienda');
-  const faltan = [...tienda.ofertas().filter((o) => o.s_type === 'Perk'), ...tienda.clavesDeClase()]
+  const faltan = [...tienda.ofertas().filter((o) => o.s_type !== 'Booster'), ...tienda.clavesDeClase()]
     .filter((o) => !tiene.has(o.i32_templateid));
   if (!faltan.length) return;
   for (const o of faltan) items.push({ ...itemDeOferta(o, '9' + String(o.i32_templateid).padStart(15, '0')), s_source_type: 'Unlock' });
   guardarJson('inventarios', uid, items);
-  console.log(`[${new Date().toISOString().slice(11, 23)}] inventario ${uid}: regalados ${faltan.length} talentos y clases`);
+  console.log(`[${new Date().toISOString().slice(11, 23)}] inventario ${uid}: regalados ${faltan.length} ítems (todo desbloqueado)`);
 }
 
 // Compra: descuenta oro o runas y agrega el ítem al inventario guardado.
