@@ -1,0 +1,55 @@
+// Catálogo de la tienda: una oferta por cada plantilla de ítem comprable del juego.
+// volcados\plantillas.tsv sale de la caché de plantillas original (BCMPGame\Cache\DefaultTemplateCache_prodnet.sav,
+// leída por el juego y volcada con herramientas\volcar-plantillas.py); volcados\arquetipos.tsv da los nombres.
+const fs = require('fs');
+const path = require('path');
+
+const VOLCADOS = path.join(__dirname, '..', 'volcados');
+// Tipos que no se venden sueltos (cofres, llaves, cupones, ítems internos).
+const EXCLUIDOS = new Set(['RandomProperty', 'OnlineItem', 'WarbandReservation', 'Chest', 'Key', 'ClassAccessKey',
+  'ClassUnlockToken', 'RunestoneDiscountCoupon', 'NameTag']);
+const PRECIO = { Common: [500, 50], Uncommon: [1000, 100], Rare: [2000, 200], Epic: [4000, 400], Exotic: [8000, 800], Mysterious: [6000, 600] };
+
+let cache = null;
+
+function leerTsv(nombre) {
+  return fs.readFileSync(path.join(VOLCADOS, nombre), 'utf8').split(/\r?\n/).filter(Boolean).map((l) => l.split('\t'));
+}
+
+function catalogo() {
+  if (cache) return cache;
+  const nombres = new Map(leerTsv('arquetipos.tsv').map(([id, , ruta]) => [Number(id), (ruta || '').split('.').pop()]));
+  const lista = [];
+  for (const [tid, aid, , tipo, subtipo, clase, rareza, , , desc, nombreEn, descEn] of leerTsv('plantillas.tsv')) {
+    const t = Number(tid);
+    const a = Number(aid);
+    if (!t || !a || !tipo || EXCLUIDOS.has(tipo)) continue;
+    const [oro, gemas] = PRECIO[rareza] || PRECIO.Common;
+    lista.push({
+      i32_templateid: t, i32_archetypeid: a, b_permanent: true, b_active: true, i32_quantity: 1, i32_duration: 0, i32_expiry: 0,
+      s_name: nombreEn || nombres.get(a) || tipo + ' ' + t, s_description: descEn || desc || '', s_unlock_description: '',
+      s_class: clase || '', s_type: tipo, s_subtype: subtipo || '',
+      i32_offerid: t, i32_gold: oro, i32_gems: gemas, b_already_rented_gold: false, b_already_rented_gems: false,
+      s_rarity: rareza || 'Common', i32_starttime: 0, i32_endtime: 0, i32_purchase_limit: 0, i32_purchase_count: 0,
+      i32_image_templateid: t, s_img: '',
+      // Sub-ítems: texto JSON que el script parsea con GetJsonObject (ParseSubItems lee i32_templateid, b_permanent, i32_duration).
+      a_templates: JSON.stringify([{ i32_templateid: t, b_permanent: true, i32_duration: 0 }]),
+    });
+  }
+  cache = lista;
+  return lista;
+}
+
+function ofertas() {
+  // Límite opcional para pruebas: datos/max-ofertas.txt
+  const f = path.join(__dirname, 'datos', 'max-ofertas.txt');
+  const max = fs.existsSync(f) ? Number(fs.readFileSync(f, 'utf8').trim()) : 0;
+  const lista = catalogo();
+  return max > 0 ? lista.slice(0, max) : lista;
+}
+
+function porId(offerId) {
+  return catalogo().find((o) => o.i32_offerid === Number(offerId));
+}
+
+module.exports = { ofertas, porId };

@@ -1,0 +1,71 @@
+== MatchmakingData_ServerPing_K (0x174bcf80)
+   +0x048 Id: StrProperty
+== MatchmakingData_ClientPing_K (0x174bdc00)
+   +0x048 PlayerID: StructProperty
+== MatchmakingData_TicketValidationRequest_K (0x174bf780)
+   +0x048 PlaylistId: IntProperty
+   +0x04c TournamentId: StrProperty
+   +0x058 Tickets: ArrayProperty
+   +0x064 testId: ArrayProperty
+== MatchmakingData_TicketValidationResponse_K (0x174bca80)
+   +0x048 GameServerID: StrProperty
+   +0x054 AcceptedTickets: ArrayProperty
+   +0x060 RejectedTickets: ArrayProperty
+   +0x06c RejectReasons: ArrayProperty
+   +0x078 testId: ArrayProperty
+== MatchmakingData_PlayerJoinFriend_K (0x174bde80)
+   +0x048 PlayerID: StructProperty
+   +0x054 FriendId: StructProperty
+   +0x060 BuildID: IntProperty
+   +0x064 OSEnv: StrProperty
+== MatchmakingData_PlayerRejoinServer_K (0x174bd980)
+   +0x048 PlayerID: StructProperty
+   +0x054 BuildID: IntProperty
+== MatchmakingData_MMSetting_K (0x174bf280)
+   +0x048 UpdateIntervalMinSeconds: FloatProperty
+   +0x04c UpdateIntervalMaxSeconds: FloatProperty
+   +0x050 ForceFullUpdateIntervalSeconds: FloatProperty
+== MatchmakingData_Version_X (0x16b57a80)
+   +0x048 Version: StrProperty
+== MatchmakingData_PlayerMatchmakingCancel_K (0x174bd700)
+   +0x048 PlayerID: StructProperty
+== MatchmakingData_ServerPlayerLeave_K (0x174bc080)
+   +0x048 Id: StrProperty
+   +0x054 LeaverID: StructProperty
+   +0x060 AllowRejoin: BoolProperty
+   +0x060 HasPenalty: BoolProperty
+== MatchmakingData_ServerPlayerReservationExpire_K (0x174bc580)
+   +0x048 Id: StrProperty
+   +0x054 Players: ArrayProperty
+== MatchmakingData_MatchmakingLockoutError_K (0x174beb00)
+   +0x07c LockoutTime: FloatProperty
+   +0x080 TierPenaltyLockout: BoolProperty
+== MatchmakingPlayerID (0x28a933e0)
+   +0x000 Id: StrProperty
+== PlayerInfo (0x171a4920)
+   +0x000 Id: StructProperty
+   +0x00c PlayerName: StrProperty
+   +0x018 XpLevel: IntProperty
+   +0x01c Banner: IntProperty
+   +0x020 BoosterId: IntProperty
+   +0x024 bInGame: BoolProperty
+== TicketPlayerData (0x171a4880)
+   +0x000 Id: StructProperty
+   +0x008 MMR: IntProperty
+   +0x00c MMRStdDev: FloatProperty
+   +0x010 UnrankedPenaltyLevel: IntProperty
+   +0x014 RankedPenaltyLevel: IntProperty
+== TicketData (0x171a49c0)
+   +0x000 TicketID: IntProperty
+   +0x004 OwnerId: StructProperty
+   +0x00c LeaderId: StructProperty
+   +0x014 Players: ArrayProperty
+   +0x020 SplitID: IntProperty
+   +0x024 Type: StrProperty
+   +0x030 bAccepted: BoolProperty
+   +0x034 RejectReason: StrProperty
+   +0x040 Team: ByteProperty
+== MatchmakingData_ServerUnregister_K (0x174bbb80)
+   +0x048 GameServerID: StrProperty
+== MatchmakingData_PlayerStateRequest_K (0x174be380)
+   +0x048 PlayerID: StructProperty

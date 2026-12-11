@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Nosgoth — servidor privado</title>
+<style>
+  body { margin: 0; height: 100vh; display: flex; align-items: center; justify-content: center;
+         background: #120d0d; color: #e8dccb; font-family: Georgia, serif; }
+  .caja { text-align: center; }
+  h1 { font-weight: normal; letter-spacing: .2em; margin: 0 0 .5em; }
+  button { font: inherit; font-size: 1.3em; padding: .5em 2.5em; background: #7a1515; color: #fff;
+           border: 1px solid #b33; cursor: pointer; }
+  button:disabled { opacity: .5; cursor: default; }
+  #estado { margin-top: 1em; opacity: .8; font-size: .9em; }
+</style>
+</head>
+<body>
+<div class="caja">
+  <h1>NOSGOTH</h1>
+  <p>Servidor privado</p>
+  <button id="jugar" disabled>Jugar</button>
+  <div id="estado">Conectando…</div>
+</div>
+<script>
+  // El launcher original (CefSharp) expone el objeto "ph". Los nombres pueden venir en
+  // PascalCase o camelCase según la versión, así que se prueban ambos.
+  function llamar(nombre) {
+    var args = Array.prototype.slice.call(arguments, 1);
+    if (!window.ph) return undefined;
+    var f = ph[nombre] || ph[nombre.charAt(0).toLowerCase() + nombre.slice(1)];
+    return f ? f.apply(ph, args) : undefined;
+  }
+  var estado = document.getElementById('estado');
+  var boton = document.getElementById('jugar');
+  function listo() {
+    try {
+      var ticket = llamar('GetSteamAuthToken') || '';
+      var token = 'steam-' + String(ticket).slice(0, 32);
+      llamar('SetEIMSToken', token);
+      estado.textContent = 'Listo.';
+      boton.disabled = false;
+    } catch (e) { estado.textContent = 'Error: ' + e; }
+  }
+  boton.onclick = function () { llamar('Play'); estado.textContent = 'Abriendo el juego…'; };
+  if (window.CefSharp && CefSharp.BindObjectAsync) CefSharp.BindObjectAsync('ph').then(listo, listo);
+  else setTimeout(listo, 300);
+</script>
+</body>
+</html>

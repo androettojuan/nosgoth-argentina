@@ -1,0 +1,11 @@
+# No se publican: código decompilado, volcados del juego, registros (tickets de Steam) y datos de jugadores.
+
+decompilado/
+volcados/
+servidor/logs/
+servidor/datos/
+docs/referencia-lis/
+dist/
+*.zip
+__pycache__/
+*.pyc

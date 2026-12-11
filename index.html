@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nosgoth · Servidor argentino</title>
+<meta name="description" content="Servidor argentino y no oficial de Nosgoth, hecho por fans. Código abierto: descargá el lanzador y jugá con tu copia de Steam.">
+<style>
+  :root {
+    --fondo: #0d0a0b; --panel: #171213; --borde: #3b2427; --texto: #ece4de; --suave: #b3a59c; --tenue: #847770;
+    --sangre: #a3262e; --sangre2: #c43a42; --celeste: #74acdf; --sol: #f6b40e;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; background: var(--fondo); color: var(--texto); font: 17px/1.6 "Segoe UI", system-ui, -apple-system, sans-serif; }
+  a { color: var(--celeste); }
+  .ancho { width: min(1040px, 92vw); margin: 0 auto; }
+
+  header.hero { position: relative; overflow: hidden; border-bottom: 1px solid var(--borde);
+    background: linear-gradient(180deg, #0d0a0bcc, #0d0a0b 92%), url("docs/partida-privada-2026-12-09.jpg") center 30% / cover; }
+  .franja { height: 6px; background: linear-gradient(90deg, var(--celeste) 0 33.3%, #fff 33.3% 66.6%, var(--celeste) 66.6%); }
+  nav { display: flex; justify-content: space-between; align-items: center; padding: 18px 0; }
+  .marca { font-weight: 700; letter-spacing: .25em; font-size: 15px; color: var(--suave); text-decoration: none; }
+  nav .links a { color: var(--suave); text-decoration: none; margin-left: 22px; font-size: 15px; }
+  nav .links a:hover { color: var(--texto); }
+  .hero-cuerpo { padding: 70px 0 80px; max-width: 640px; }
+  .sello { display: inline-flex; align-items: center; gap: 10px; padding: 5px 12px 5px 6px; border-radius: 999px;
+    background: #ffffff14; border: 1px solid #ffffff26; font-size: 14px; color: #fff; }
+  .bandera { width: 26px; height: 18px; border-radius: 3px; position: relative; overflow: hidden;
+    background: linear-gradient(180deg, var(--celeste) 0 33.3%, #fff 33.3% 66.6%, var(--celeste) 66.6%); }
+  .bandera::after { content: ""; position: absolute; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px 0 0 -3px; border-radius: 50%; background: var(--sol); }
+  h1 { font-size: clamp(42px, 7vw, 72px); line-height: 1; margin: 18px 0 14px; letter-spacing: .06em; font-family: Georgia, "Times New Roman", serif; }
+  h1 small { display: block; font-size: .36em; letter-spacing: .3em; color: var(--suave); margin-top: 12px; font-family: "Segoe UI", system-ui, sans-serif; }
+  .bajada { font-size: 19px; color: #ddd2ca; }
+  .botones { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 28px; }
+  .btn { display: inline-flex; align-items: center; gap: 8px; padding: 13px 22px; border-radius: 8px; font-weight: 600; text-decoration: none; font-size: 16px; }
+  .btn.pri { background: var(--sangre); color: #fff; } .btn.pri:hover { background: var(--sangre2); }
+  .btn.sec { border: 1px solid #ffffff40; color: #fff; background: #00000055; } .btn.sec:hover { background: #ffffff14; }
+  .nota { font-size: 14px; color: var(--suave); margin-top: 12px; }
+
+  section { padding: 64px 0; border-bottom: 1px solid #ffffff0d; }
+  h2 { font-family: Georgia, serif; font-size: 30px; margin: 0 0 8px; letter-spacing: .03em; }
+  .intro { color: var(--suave); margin: 0 0 30px; max-width: 680px; }
+  .grilla { display: grid; gap: 18px; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); }
+  .tarjeta { background: var(--panel); border: 1px solid var(--borde); border-radius: 12px; padding: 22px; }
+  .tarjeta h3 { margin: 0 0 6px; font-size: 18px; }
+  .tarjeta p { margin: 0; color: var(--suave); font-size: 15.5px; }
+  .num { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: var(--sangre); color: #fff; font-weight: 700; margin-bottom: 12px; }
+
+  .estado { display: flex; flex-wrap: wrap; gap: 18px; align-items: center; background: var(--panel); border: 1px solid var(--borde);
+    border-radius: 12px; padding: 20px 24px; }
+  .estado .dato { min-width: 180px; }
+  .estado .etq { font-size: 13px; color: var(--tenue); text-transform: uppercase; letter-spacing: .12em; }
+  .estado .val { font-size: 20px; font-weight: 600; font-family: Consolas, monospace; }
+  code { background: #ffffff12; padding: 1px 6px; border-radius: 4px; font-size: .92em; }
+
+  .galeria { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+  .galeria img { width: 100%; border-radius: 10px; border: 1px solid var(--borde); display: block; }
+  .galeria figcaption { font-size: 14px; color: var(--tenue); margin-top: 6px; }
+
+  details { background: var(--panel); border: 1px solid var(--borde); border-radius: 10px; padding: 14px 18px; margin-bottom: 10px; }
+  summary { cursor: pointer; font-weight: 600; }
+  details p { color: var(--suave); margin: 10px 0 2px; }
+
+  footer { padding: 34px 0 50px; color: var(--tenue); font-size: 14px; }
+  @media (max-width: 640px) { nav .links { display: none; } .hero-cuerpo { padding: 40px 0 56px; } }
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="franja"></div>
+  <div class="ancho">
+    <nav>
+      <a class="marca" href="#">NOSGOTH · AR</a>
+      <div class="links"><a href="#jugar">Cómo jugar</a><a href="#perfil">Tu perfil</a><a href="#confianza">Confianza</a><a href="#preguntas">Preguntas</a></div>
+    </nav>
+    <div class="hero-cuerpo">
+      <span class="sello"><span class="bandera" aria-hidden="true"></span>Servidor argentino · hecho por fans</span>
+      <h1>NOSGOTH<small>VUELVE A ESTAR ONLINE</small></h1>
+      <p class="bajada">Un servidor propio, alojado en Argentina, para volver a jugar con amigos: humanos contra vampiros. Todo desbloqueado, sin pagar nada y con el código a la vista.</p>
+      <div class="botones">
+        <a class="btn pri" href="https://github.com/androettojuan/nosgoth-argentina/releases/latest/download/Nosgoth-Argentina.zip">⬇ Descargar el lanzador</a>
+        <a class="btn sec" href="https://github.com/androettojuan/nosgoth-argentina">Ver el código en GitHub</a>
+      </div>
+      <p class="nota">Necesitás tener Nosgoth en tu biblioteca de Steam. Acá no se reparte el juego, solo el lanzador (5 archivos de texto).</p>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section id="estado">
+    <div class="ancho">
+      <h2>El servidor</h2>
+      <p class="intro">La dirección se actualiza sola cada vez que se prende el servidor. El lanzador la lee de esta página.</p>
+      <div class="estado">
+        <div class="dato"><div class="etq">Ubicación</div><div class="val">Argentina 🇦🇷</div></div>
+        <div class="dato"><div class="etq">Dirección (IP)</div><div class="val" id="ip">cargando…</div></div>
+        <div class="dato"><div class="etq">Modos</div><div class="val" style="font-family:inherit;font-size:17px">Partida privada · TDM</div></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="jugar">
+    <div class="ancho">
+      <h2>Cómo jugar</h2>
+      <p class="intro">Son tres pasos y no hay que escribir nada.</p>
+      <div class="grilla">
+        <div class="tarjeta"><div class="num">1</div><h3>Instalá Nosgoth</h3><p>Desde tu biblioteca de Steam. Dejá Steam abierto.</p></div>
+        <div class="tarjeta"><div class="num">2</div><h3>Bajá el lanzador</h3><p>Descomprimí <code>Nosgoth-Argentina.zip</code> donde quieras.</p></div>
+        <div class="tarjeta"><div class="num">3</div><h3>Abrí <code>Jugar.bat</code></h3><p>Prepara el juego, se conecta solo y te deja accesos directos en el escritorio.</p></div>
+      </div>
+      <p class="nota" style="margin-top:20px">Para jugar juntos: PLAY → Private Match. Uno crea la sala y los demás entran con el código.</p>
+    </div>
+  </section>
+
+  <section id="perfil">
+    <div class="ancho">
+      <h2>Tu cuenta y tu perfil</h2>
+      <p class="intro">No hay que registrarse: <b>tu cuenta es tu Steam</b> y se crea sola la primera vez que entrás. Tu inventario y tu equipamiento quedan guardados en el servidor.</p>
+      <div class="grilla">
+        <div class="tarjeta"><h3>Nombre y foto</h3><p>Abrí el acceso directo <b>«Mi perfil Nosgoth»</b> que te deja el lanzador en el escritorio. Elegí tu nombre (sin espacios) y subí una foto. Se ve la próxima vez que abras el juego.</p></div>
+        <div class="tarjeta"><h3>Todo desbloqueado</h3><p>Todas las armas, habilidades, talentos y skins de la tienda. Tenés oro y runas de sobra para comprar lo que quieras.</p></div>
+        <div class="tarjeta"><h3>Sin datos personales</h3><p>No se pide mail ni contraseña. El lanzador genera un código propio de tu PC para reconocerte.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="ancho">
+      <h2>Así se ve</h2>
+      <p class="intro">Capturas reales del servidor funcionando.</p>
+      <div class="galeria">
+        <figure style="margin:0"><img src="docs/partida-privada-2026-12-09.jpg" alt="Partida privada en el mapa Provance" loading="lazy"><figcaption>Partida privada en Provance.</figcaption></figure>
+        <figure style="margin:0"><img src="docs/tienda-2026-12-10.jpg" alt="Tienda con todos los ítems" loading="lazy"><figcaption>La tienda, con oro y runas de sobra.</figcaption></figure>
+        <figure style="margin:0"><img src="menu-principal.jpg" alt="Menú principal" loading="lazy"><figcaption>Menú principal.</figcaption></figure>
+      </div>
+    </div>
+  </section>
+
+  <section id="confianza">
+    <div class="ancho">
+      <h2>¿Por qué confiar?</h2>
+      <p class="intro">Porque podés ver todo lo que hace. Nada está escondido ni compilado.</p>
+      <div class="grilla">
+        <div class="tarjeta"><h3>Código abierto</h3><p>El servidor y el lanzador están completos en <a href="https://github.com/androettojuan/nosgoth-argentina">GitHub</a>. Los <code>.bat</code> y <code>.ps1</code> se abren con el Bloc de notas.</p></div>
+        <div class="tarjeta"><h3>Qué toca en tu PC</h3><p>Cambia unos pocos bytes de dos archivos del juego (la lista está en <code>parche-cliente.txt</code>) para que hable con este servidor en lugar del oficial, que ya no existe. Guarda copia <code>.original</code> de cada uno.</p></div>
+        <div class="tarjeta"><h3>Se deshace fácil</h3><p>En Steam: Propiedades → Archivos instalados → <b>Verificar integridad</b>. Queda el juego como estaba.</p></div>
+        <div class="tarjeta"><h3>No instala nada</h3><p>No hay instalador, servicios ni programas en segundo plano. Solo un puente que se cierra solo cuando cerrás el juego.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="preguntas">
+    <div class="ancho">
+      <h2>Preguntas frecuentes</h2>
+      <details><summary>¿Es oficial?</summary><p>No. Es un proyecto de fans que reimplementa los servidores que se apagaron en 2016. No tiene relación con Square Enix ni con Psyonix.</p></details>
+      <details><summary>¿Cuesta algo?</summary><p>No. Es gratis y no tiene tienda real: el oro y las runas del juego son de mentira.</p></details>
+      <details><summary>No tengo Nosgoth en Steam, ¿puedo jugar?</summary><p>No. Hace falta tenerlo en tu biblioteca. Acá no se distribuyen archivos del juego.</p></details>
+      <details><summary>Windows me dice que el archivo puede ser peligroso</summary><p>Pasa con cualquier <code>.bat</code> bajado de internet. Podés abrirlo con el Bloc de notas y ver que solo llama a <code>jugar.ps1</code>, que también se puede leer entero.</p></details>
+      <details><summary>Dice que el servidor no responde</summary><p>Puede estar apagado: el servidor corre en una PC de Argentina y no está prendido las 24 horas. Probá más tarde.</p></details>
+      <details><summary>¿Está en español?</summary><p>Todavía no: el juego está en inglés. La traducción está en camino.</p></details>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="ancho">
+    Proyecto de fans, sin fines de lucro. Nosgoth es marca de sus respectivos dueños; este sitio no está afiliado a ellos.<br>
+    Código: <a href="https://github.com/androettojuan/nosgoth-argentina">github.com/androettojuan/nosgoth-argentina</a>
+  </div>
+</footer>
+
+<script>
+  fetch('servidor.txt', { cache: 'no-store' })
+    .then((r) => (r.ok ? r.text() : Promise.reject()))
+    .then((t) => { document.getElementById('ip').textContent = t.trim() || 'apagado'; })
+    .catch(() => { document.getElementById('ip').textContent = 'todavía sin publicar'; });
+</script>
+</body>
+</html>

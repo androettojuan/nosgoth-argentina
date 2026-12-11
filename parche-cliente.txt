@@ -1,0 +1,12 @@
+# Parche de Nosgoth para el servidor privado (lo aplica jugar.ps1). archivo offset original nuevo
+Nosgoth.exe a3e4fe bc5274 745247
+Nosgoth.exe a3e6e6 845374 745247
+Nosgoth.exe a3e8d3 dc5474 745247
+Nosgoth.exe a6645e 67 04
+Nosgoth.exe a66513 cccccccccccccccc 85c074f88bc8ebe5
+Nosgoth.exe a67efc 32c0 b001
+Nosgoth.exe a7c4e2 7505 9090
+Nosgoth.exe 1348854 733a2f2f626c61636b636c6f74682e6f732e6569646f732e636f6d 3a2f2f6c6f63616c686f73743a333030302f6f7300000000000000
+Nosgoth.exe 13b5060 733a2f2f6e6f74696669636174696f6e2e6f732e6569646f732e636f6d2f67616d652f 3a2f2f6c6f63616c686f73743a333030302f6e6f7469662f67616d652f000000000000
+PhosphorousLauncherComponent.dll 1e46 032c1a 2b1b00
+PhosphorousLauncherComponent.dll 1e77 0e04 1600
