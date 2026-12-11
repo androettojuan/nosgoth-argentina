@@ -99,6 +99,7 @@ try {
   for (const x of JSON.parse(fs.readFileSync(USUARIOS_FILE, 'utf8'))) {
     const u = { ...x, claves: x.claves || [], avatarVer: x.avatarVer || 0, partyId: null, gameData: '' };
     usersBySemId.set(u.semId, u);
+    for (const k of u.claves) usersByKey.set(k, u); // alias guardados (otros tokens o ids del mismo jugador)
     indexar(u, null);
     if (u.semId >= nextSemId) nextSemId = u.semId + 1;
   }
