@@ -18,22 +18,20 @@ function Test-IpPrivada([string]$ip) {
     return $ip -match '^(10\.|127\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.|169\.254\.)'
 }
 
-function Get-MapeosRouter {
-    try {
-        $nat = New-Object -ComObject HNetCfg.NATUPnP
-        return $nat.StaticPortMappingCollection   # $null si el router no tiene UPnP activado
-    } catch { return $null }
+# Habla directo con el router por UPnP (herramientas\upnp.js). No usa el servicio de Windows, que no ve el router
+# cuando la red estÃ¡ marcada como "pÃºblica". Devuelve las lÃ­neas del resultado (OK/ERROR/IP-EXTERNA/SIN-UPNP).
+function Invoke-Upnp([string]$accion, [string]$ip) {
+    if (-not (Get-Command node -ErrorAction SilentlyContinue) -or -not $ip) { return @('SIN-UPNP') }
+    $lista = @($puertosTcp | ForEach-Object { "TCP:$_" }) + @($puertosUdp | ForEach-Object { "UDP:$_" })
+    return @(& node (Join-Path $PSScriptRoot 'herramientas\upnp.js') $accion $ip @lista 2>$null)
 }
-
 if ($CerrarPuertos) {
-    $col = Get-MapeosRouter
-    if (-not $col) { Write-Host 'No encontré un router con UPnP.' -ForegroundColor Yellow; exit 0 }
-    foreach ($p in $puertosTcp) { try { $col.Remove($p, 'TCP') } catch { } }
-    foreach ($p in $puertosUdp) { try { $col.Remove($p, 'UDP') } catch { } }
+    $ipC = (Get-NetIPConfiguration -ErrorAction SilentlyContinue | Where-Object { $_.IPv4DefaultGateway } | Select-Object -First 1).IPv4Address.IPAddress
+    $r = Invoke-Upnp 'cerrar' $ipC
+    if ($r -contains 'SIN-UPNP') { Write-Host 'No encontrÃ© un router con UPnP.' -ForegroundColor Yellow; exit 0 }
     Write-Host 'Puertos de Nosgoth cerrados en el router.' -ForegroundColor Green
     exit 0
 }
-
 if (-not (Get-Command node -ErrorAction SilentlyContinue)) {
     Write-Host 'Falta Node.js (https://nodejs.org).' -ForegroundColor Red
     exit 1
@@ -52,29 +50,23 @@ if (-not $ipLocal) { $ipLocal = $ips | Where-Object { $_ -like '192.168.*' -or $
 $ipPublica = $null
 if (-not $SinRouter -and -not $IP -and -not $ipTailscale -and $ipLocal) {
     Write-Host 'Abriendo los puertos en el router (UPnP)...'
-    $col = Get-MapeosRouter
-    if ($col) {
-        $ok = 0
-        foreach ($par in (@($puertosTcp | ForEach-Object { , @($_, 'TCP') }) + @($puertosUdp | ForEach-Object { , @($_, 'UDP') }))) {
-            try { $col.Remove($par[0], $par[1]) } catch { }
-            try {
-                $m = $col.Add($par[0], $par[1], $par[0], $ipLocal, $true, $nombreRegla)
-                if ($m) { $ok++; if ($m.ExternalIPAddress) { $ipPublica = $m.ExternalIPAddress } }
-            } catch { }
-        }
+    $r = @(Invoke-Upnp 'abrir' $ipLocal)
+    if ($r -contains 'SIN-UPNP' -or -not $r) {
+        Write-Host '  El router no tiene UPnP activado. Activalo en su configuraciÃ³n, abrÃ­ los puertos a mano' -ForegroundColor Yellow
+        Write-Host '  (TCP 80, 3000, 10455 y UDP 7777, 27015 hacia esta PC) o usen Tailscale.' -ForegroundColor Yellow
+    } else {
+        $ok = @($r | Where-Object { $_ -like 'OK *' }).Count
+        $ext = ($r | Where-Object { $_ -like 'IP-EXTERNA *' } | Select-Object -First 1) -replace '^IP-EXTERNA\s*', ''
+        if ($ext -match '^\d+\.\d+\.\d+\.\d+$') { $ipPublica = $ext }
         if ($ok -eq 5) { Write-Host "  Puertos abiertos en el router ($ok/5)." -ForegroundColor Green }
-        else { Write-Host "  El router aceptó $ok de 5 puertos." -ForegroundColor Yellow }
+        else { Write-Host "  El router aceptÃ³ $ok de 5 puertos." -ForegroundColor Yellow }
         if ($ipPublica -and (Test-IpPrivada $ipPublica)) {
-            Write-Host "  Pero el router recibe la IP $ipPublica, que no es pública: tu proveedor de internet (o un segundo" -ForegroundColor Yellow
-            Write-Host '  router) está en el medio y desde afuera no se llega. Usen Tailscale (ver LEEME.md).' -ForegroundColor Yellow
+            Write-Host "  Pero el router recibe la IP $ipPublica, que no es pÃºblica: tu proveedor de internet (o un segundo" -ForegroundColor Yellow
+            Write-Host '  router) estÃ¡ en el medio y desde afuera no se llega. Usen Tailscale (ver LEEME.md).' -ForegroundColor Yellow
             $ipPublica = $null
         }
-    } else {
-        Write-Host '  El router no tiene UPnP activado. Activalo en su configuración, abrí los puertos a mano' -ForegroundColor Yellow
-        Write-Host '  (TCP 80, 3000, 10455 y UDP 7777, 27015 hacia esta PC) o usen Tailscale.' -ForegroundColor Yellow
     }
 }
-
 # Sin UPnP (puertos abiertos a mano en el router): averiguar la IP pública preguntándole a internet.
 if (-not $SinRouter -and -not $IP -and -not $ipTailscale -and -not $ipPublica) {
     try {
