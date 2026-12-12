@@ -44,7 +44,15 @@ const playerSockets = new Map();  // semId -> Set<WsConn>
 const serverSockets = new Map();  // serverId -> Set<WsConn>
 const origenJugador = new Map();  // semId -> IP desde la que abrió su WebSocket (para elegir qué IP darle del servidor)
 const esLocal = (ip) => /^(127\.|::1$)/.test(String(ip || '').replace(/^::ffff:/, ''));
-const esRedLocal = (ip) => /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(String(ip || '').replace(/^::ffff:/, ''));
+// Jugador de la misma red que el servidor: misma subred /24 que IP_LOCAL. La puerta de enlace queda afuera: hay routers
+// que presentan las conexiones que entran de internet con su propia IP interna (y a ese jugador le toca la IP pública).
+const esRedLocal = (ip) => {
+  const o = String(ip || '').replace(/^::ffff:/, '');
+  const local = process.env.IP_LOCAL || '';
+  const red = local.split('.').slice(0, 3).join('.');
+  if (!red || !o.startsWith(red + '.')) return false;
+  return o !== (process.env.IP_PUERTA || red + '.1');
+};
 const servers = new Map();        // serverId -> { serverId, token, registradoEn }
 const presence = new Map();       // semId -> [presence]
 
@@ -575,7 +583,7 @@ server.on('upgrade', (req, socket) => {
     kind = 'jugador'; id = u ? u.semId : 0;
     origenJugador.set(id, socket.remoteAddress);
   }
-  log('ws-abre', { resumen: `${kind} ${id} abrió WebSocket en ${url}`, url, cabeceras: req.headers });
+  log('ws-abre', { resumen: `${kind} ${id} abrió WebSocket en ${url} desde ${socket.remoteAddress}`, url, cabeceras: req.headers });
   const conn = ws.accept(req, socket, (ev, data) => {
     if (ev === 'message') log('ws-recibe', { resumen: `<- ${kind} ${id}: ${String(data).slice(0, 200)}`, kind, id, mensaje: data });
     if (ev === 'close') {

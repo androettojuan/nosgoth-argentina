@@ -9,3 +9,4 @@ dist/
 *.zip
 __pycache__/
 *.pyc
+herramientas/externas/
