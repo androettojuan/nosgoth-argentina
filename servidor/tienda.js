@@ -43,9 +43,12 @@ function catalogo() {
   }
   // El catálogo original trae el mismo ítem varias veces (una plantilla por rareza, reediciones de eventos...).
   // Acá no hay bonificaciones por rareza, así que son idénticos: queda uno solo por nombre, clase y tipo
-  // (el que tiene descripción y, entre esos, el de mayor rareza).
+  // Se elige el que tiene icono (sin-icono.txt: plantillas para las que el juego no trae imagen; casi todas son las
+  // variantes Uncommon/Rare), después el que tiene descripción y, entre esos, el de menor rareza (el ítem base).
   const mejor = new Map();
-  const puntaje = (o) => (o.s_description ? 100 : 0) + (RAREZA[o.s_rarity] || 0);
+  let sinIcono = new Set();
+  try { sinIcono = new Set(fs.readFileSync(path.join(__dirname, 'sin-icono.txt'), 'utf8').split(/\s+/).filter(Boolean).map(Number)); } catch (e) {}
+  const puntaje = (o) => (sinIcono.has(o.i32_templateid) ? 0 : 1000) + (o.s_description ? 100 : 0) - (RAREZA[o.s_rarity] || 0);
   for (const o of lista) {
     const k = clave(o); const v = mejor.get(k);
     if (!v || puntaje(o) > puntaje(v)) mejor.set(k, o);
