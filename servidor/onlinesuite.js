@@ -143,7 +143,7 @@ function itemDeOferta(o, id) {
     i64_itemid: id, i32_templateid: o.i32_templateid, i32_archetypeid: o.i32_archetypeid, i32_quantity: 1, i32_duration: 0,
     i32_activation: 0, i32_expiration: 0, i32_charge: 0, i32_max_charge: 0, i32_keytid: 0, i32_enchant_templateid: 0,
     i32_image_templateid: o.i32_image_templateid, b_deletable: false, b_stackable: false, b_tradable: false, b_permanent: true,
-    b_base: false, b_named: false, b_starter: false, b_new: true, s_name: o.s_name, s_class: o.s_class, s_type: o.s_type,
+    b_base: false, b_named: false, b_starter: false, b_new: false, s_name: o.s_name, s_class: o.s_class, s_type: o.s_type,
     s_subtype: o.s_subtype, s_description: o.s_description, s_warband: '', s_unlock_description: '', s_rarity: o.s_rarity,
     s_source_type: 'Store', s_source_subtype: '', f_discount: 0, s_reforged: '', a_contents: '[]',
   };
