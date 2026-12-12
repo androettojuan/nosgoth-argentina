@@ -229,6 +229,8 @@ const matchmaker = require('./matchmaking').crear({
   // IPv4 que va en la reserva (la conexión real es por Steam P2P usando el id del game server; ver matchmaking.js).
   ipPublica: (sv, semId) => {
     const origen = origenJugador.get(semId);
+    // Diagnóstico: datos/forzar-ip.txt obliga a dar esa IP a todos (para reproducir en la PC del servidor lo que ve un jugador de afuera).
+    try { const f = fs.readFileSync(path.join(__dirname, 'datos', 'forzar-ip.txt'), 'utf8').trim(); if (f) return f; } catch (e) {}
     if (esLocal(origen)) return '127.0.0.1';
     if (process.env.IP_LOCAL && esRedLocal(origen)) return process.env.IP_LOCAL;
     return process.env.IP_SERVIDOR_JUEGO || (/^\d+\.\d+\.\d+\.\d+$/.test(sv.IP || '') && sv.IP !== '0.0.0.0' ? sv.IP : '127.0.0.1');
