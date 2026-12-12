@@ -154,10 +154,10 @@ function itemDeOferta(o, id) {
 // Como no hay progresión ni pagos, se regalan todos (una sola vez por cuenta).
 function asegurarTalentos(uid) {
   const items = leerJson('inventarios', uid, []);
-  const tiene = new Set(items.map((i) => i.i32_templateid));
   const tienda = require('./tienda');
+  const tiene = new Set(items.map((i) => tienda.clave(i)));  // por nombre+clase+tipo: no regalar variantes repetidas
   const faltan = [...tienda.ofertas().filter((o) => o.s_type !== 'Booster'), ...tienda.clavesDeClase()]
-    .filter((o) => !tiene.has(o.i32_templateid));
+    .filter((o) => !tiene.has(tienda.clave(o)));
   if (!faltan.length) return;
   for (const o of faltan) items.push({ ...itemDeOferta(o, '9' + String(o.i32_templateid).padStart(15, '0')), s_source_type: 'Unlock' });
   guardarJson('inventarios', uid, items);

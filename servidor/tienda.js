@@ -10,6 +10,10 @@ const EXCLUIDOS = new Set(['RandomProperty', 'OnlineItem', 'WarbandReservation',
   'ClassUnlockToken', 'RunestoneDiscountCoupon', 'NameTag']);
 const PRECIO = { Common: [500, 50], Uncommon: [1000, 100], Rare: [2000, 200], Epic: [4000, 400], Exotic: [8000, 800], Mysterious: [6000, 600] };
 
+const RAREZA = { Common: 0, Uncommon: 1, Rare: 2, Epic: 3, Exotic: 4, Mysterious: 5 };
+// Identidad de un ítem para el jugador: dos plantillas con el mismo nombre, clase y tipo se ven y funcionan igual.
+const clave = (o) => [o.s_name, o.s_class, o.s_type].join('|');
+
 let cache = null;
 
 function leerTsv(nombre) {
@@ -37,8 +41,17 @@ function catalogo() {
       a_templates: JSON.stringify([{ i32_templateid: t, b_permanent: true, i32_duration: 0 }]),
     });
   }
-  cache = lista;
-  return lista;
+  // El catálogo original trae el mismo ítem varias veces (una plantilla por rareza, reediciones de eventos...).
+  // Acá no hay bonificaciones por rareza, así que son idénticos: queda uno solo por nombre, clase y tipo
+  // (el que tiene descripción y, entre esos, el de mayor rareza).
+  const mejor = new Map();
+  const puntaje = (o) => (o.s_description ? 100 : 0) + (RAREZA[o.s_rarity] || 0);
+  for (const o of lista) {
+    const k = clave(o); const v = mejor.get(k);
+    if (!v || puntaje(o) > puntaje(v)) mejor.set(k, o);
+  }
+  cache = lista.filter((o) => mejor.get(clave(o)) === o);
+  return cache;
 }
 
 function ofertas() {
@@ -59,4 +72,4 @@ function clavesDeClase() {
   return catalogo().filter((o) => o.s_type === 'ClassAccessKey' && o.s_class !== 'ClassAccessKey');
 }
 
-module.exports = { ofertas, porId, clavesDeClase };
+module.exports = { ofertas, porId, clavesDeClase, clave };
