@@ -33,8 +33,10 @@ administrador*, así crea las reglas del firewall). Hace todo solo:
 
 **Red:** la misma casa anda directo. Desde otras casas: **Tailscale** (todos instalados y en la misma cuenta/red;
 es lo único que anda si el proveedor tiene CGNAT) o los puertos abiertos en el router hacia la PC que aloja
-(TCP 80, 3000 y 10455, UDP 7777 y 27015), por UPnP o a mano. El router de casa (192.168.1.1) **no** tenía UPnP
-activo el 2026-12-10. `iniciar-servidor.ps1 -CerrarPuertos` borra los puertos abiertos por UPnP.
+(TCP 80, 3000 y 10455, UDP 7777 y 27015), por UPnP o a mano. El lanzador le habla directo al router
+(`herramientas\upnp.js`), porque Windows no lo detecta cuando la red está marcada como pública. Ojo con las reglas
+cargadas a mano: cada puerto tiene que ir a su **mismo** puerto en la PC (una regla que mandaba todo al 80 dejaba
+entrar al servidor pero no a las salas). Steam tiene que estar abierto antes de arrancar el servidor. `iniciar-servidor.ps1 -CerrarPuertos` borra los puertos abiertos por UPnP.
 Desde afuera, `/__admin/*` sólo responde `{"ok":true}` en `estado` (el resto, 403).
 
 Opciones útiles: `jugar.ps1 -Servidor <IP> [-Puerto 3000] [-PuertoAvatares 80]`,
