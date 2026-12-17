@@ -1,0 +1,36 @@
+[package]
+name = "nosgoth-lanzador"
+description = "Lanzador de Nosgoth para el servidor argentino: prepara el juego, se conecta y permite configurar todo desde una ventana."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "NosgothArgentina"
+path = "src/main.rs"
+
+[dependencies]
+anyhow = "1.0.105"
+base64 = "0.23.1"
+comun = { package = "nosgoth-comun", path = "../comun" }
+dirs = "7.0.0"
+image = { version = "0.25.10", default-features = false, features = ["png", "jpeg", "bmp", "gif", "webp"] }
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = { version = "1.0.157", features = ["preserve_order"] }
+ureq = { version = "3.6.0", default-features = false, features = ["native-tls"] }
+unicode-segmentation = "1.14.0"
+
+# GPUI se arma a mano con la plataforma de Windows (sin gpui_platform): así no hace falta compilar C/C++
+# (la opción "windows-manifest" de gpui necesita un compilador de C++ solo para incrustar el manifiesto).
+[target.'cfg(windows)'.dependencies]
+gpui = { version = "0.3.0", default-features = false }
+gpui_platform_windows = { version = "0.3.0", default-features = false, features = ["d3d11"] }
+windows = { version = "0.62", features = [
+    "Win32_Foundation",
+    "Win32_Storage_FileSystem",
+    "Win32_System_Com",
+    "Win32_UI_HiDpi",
+    "Win32_UI_Shell",
+    "Win32_UI_WindowsAndMessaging",
+] }

@@ -1,0 +1,9 @@
+# Compilación sin Visual Studio: toolchain windows-gnu de Rust enlazando con su propio lld.
+# El dlltool de GNU que trae Rust necesita un ensamblador que no viene incluido, así que se usa el de LLVM
+# (llvm-ar.exe copiado como dlltool.exe; lo prepara compilar.ps1).
+[build]
+target = "x86_64-pc-windows-gnu"
+
+[target.x86_64-pc-windows-gnu]
+linker = "rust-lld"
+rustflags = ["-C", "linker-flavor=ld.lld", "-C", "link-self-contained=yes"]
