@@ -21,6 +21,30 @@ pub struct Ajustes {
     pub cerrar_al_jugar: bool,
     /// Crear los accesos directos del escritorio.
     pub accesos_directos: bool,
+    /// Opciones para alojar el servidor en esta PC.
+    pub alojar: Alojar,
+}
+
+/// Opciones del servidor que se aloja desde el lanzador.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Alojar {
+    /// IP que se les da a los amigos. Vacía: se elige sola (Tailscale, la pública o la de la casa).
+    pub ip: String,
+    /// Puerto del emulador. 0: el de siempre (3000).
+    pub puerto: u16,
+    /// Abrir los puertos en el router por UPnP.
+    pub abrir_router: bool,
+    /// Subir la IP a la página para que los amigos la encuentren solos.
+    pub publicar_ip: bool,
+    /// Prender también el servidor de partidas del juego.
+    pub servidor_partidas: bool,
+}
+
+impl Default for Alojar {
+    fn default() -> Self {
+        Alojar { ip: String::new(), puerto: 0, abrir_router: true, publicar_ip: true, servidor_partidas: true }
+    }
 }
 
 impl Default for Ajustes {
@@ -32,6 +56,7 @@ impl Default for Ajustes {
             argumentos_extra: String::new(),
             cerrar_al_jugar: true,
             accesos_directos: true,
+            alojar: Alojar::default(),
         }
     }
 }

@@ -1,8 +1,11 @@
 //! Lanzador de Nosgoth para el servidor argentino.
 //!
-//! - Sin argumentos: abre la ventana (Jugar, Mi perfil, Configuración).
+//! - Sin argumentos: abre la ventana (Jugar, Servidor, Mi perfil, Configuración).
 //! - `--jugar`: abre la ventana y prepara y abre el juego enseguida (acceso directo del escritorio).
 //! - `--perfil`: abre la ventana en "Mi perfil".
+//! - `--servidor`: abre la ventana en "Servidor".
+//! - `--salir`: cierra el lanzador que esté abierto (queda en la bandeja al cerrar la ventana).
+//! - `--firewall <puerto>`: sin ventana; crea las reglas del firewall (lo usa la ventana, ya como administrador).
 //! - `--puente <servidor>`: sin ventana; reenvía localhost:3000 y :80 al servidor mientras el juego esté abierto.
 
 // Sin consola en la versión final (es un programa de ventana).
@@ -10,8 +13,11 @@
 
 mod accesos;
 mod ajustes;
+mod alojar;
 mod cliente;
 mod foto;
+#[cfg(windows)]
+mod bandeja;
 mod preparacion;
 mod puente;
 #[cfg(windows)]
@@ -35,6 +41,12 @@ fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let tiene = |a: &str| args.iter().any(|x| x.eq_ignore_ascii_case(a));
 
+    if let Some(i) = args.iter().position(|a| a.eq_ignore_ascii_case("--firewall")) {
+        let puerto = args.get(i + 1).and_then(|p| p.parse().ok()).unwrap_or(comun::PUERTO_EMULADOR);
+        alojar::firewall_como_administrador(puerto);
+        return;
+    }
+
     if let Some(i) = args.iter().position(|a| a.eq_ignore_ascii_case("--puente")) {
         let Some(servidor) = args.get(i + 1) else {
             mostrar_error("Falta el servidor: --puente <IP>");
@@ -49,7 +61,24 @@ fn main() {
 
     #[cfg(windows)]
     {
-        let pestana = if tiene("--perfil") { ui::Pestana::Perfil } else { ui::Pestana::Jugar };
+        let (pestana, pedido) = if tiene("--perfil") {
+            (ui::Pestana::Perfil, bandeja::Accion::Perfil)
+        } else if tiene("--servidor") {
+            (ui::Pestana::Servidor, bandeja::Accion::Servidor)
+        } else if tiene("--jugar") {
+            (ui::Pestana::Jugar, bandeja::Accion::Jugar)
+        } else {
+            (ui::Pestana::Jugar, bandeja::Accion::Abrir)
+        };
+        if tiene("--salir") {
+            // Cierra el lanzador que esté abierto (con su servidor, si aloja).
+            bandeja::avisar_a_la_otra_copia(bandeja::Accion::Salir);
+            return;
+        }
+        // Ya hay un lanzador abierto (quizás escondido en la bandeja): que se muestre ese.
+        if bandeja::avisar_a_la_otra_copia(pedido) {
+            return;
+        }
         if let Err(e) = ui::abrir(pestana, tiene("--jugar")) {
             mostrar_error(&format!("{e:#}"));
             std::process::exit(1);

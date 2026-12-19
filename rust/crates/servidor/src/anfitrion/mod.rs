@@ -11,6 +11,7 @@ pub mod upnp;
 use std::net::Ipv4Addr;
 use std::path::PathBuf;
 use std::process::Child;
+use std::sync::Arc;
 use std::time::{Duration, SystemTime};
 
 use anyhow::{Context, Result, bail};
@@ -34,15 +35,27 @@ pub struct Opciones {
     pub sin_dedicado: bool,
 }
 
-/// Mensajes para la consola.
-fn ok(t: &str) {
-    println!("  ✔ {t}");
+/// Tipo de cada mensaje que va dando el arranque.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Nivel {
+    /// Algo que está por hacer o un dato.
+    Paso,
+    /// Algo que salió bien.
+    Listo,
+    /// Algo que salió mal pero no impide seguir.
+    Atencion,
 }
-fn aviso(t: &str) {
-    println!("  ! {t}");
-}
-fn info(t: &str) {
-    println!("  · {t}");
+
+/// A quién se le cuentan los pasos: la consola (`nosgoth-servidor`) o la ventana del lanzador.
+pub type Informe = Arc<dyn Fn(Nivel, String) + Send + Sync>;
+
+/// Informe que escribe en la consola.
+pub fn informe_consola() -> Informe {
+    Arc::new(|nivel, t| match nivel {
+        Nivel::Paso => println!("  · {t}"),
+        Nivel::Listo => println!("  ✔ {t}"),
+        Nivel::Atencion => println!("  ! {t}"),
+    })
 }
 
 /// La IP elegida y por qué.
@@ -54,13 +67,16 @@ pub struct Direcciones {
 }
 
 /// Elige la IP para los amigos: la pedida, o Tailscale > pública (UPnP o abierta a mano) > la de la casa.
-fn elegir_ip(op: &Opciones, puerto: u16) -> Result<Direcciones> {
+fn elegir_ip(op: &Opciones, puerto: u16, r: &Informe) -> Result<Direcciones> {
+    let ok = |t: &str| r(Nivel::Listo, t.to_string());
+    let aviso = |t: &str| r(Nivel::Atencion, t.to_string());
+    let info = |t: &str| r(Nivel::Paso, t.to_string());
     let ip_local = red::ip_local();
     let ip_tailscale = red::ip_tailscale();
     let mut publica = None;
     let automatica = op.ip.is_none() && ip_tailscale.is_none();
     if automatica && !op.sin_router && let Some(local) = ip_local {
-        println!("Abriendo los puertos en el router (UPnP)...");
+        info("Abriendo los puertos en el router (UPnP)...");
         match upnp::configurar(true, local, puerto) {
             Ok((router, resultados)) => {
                 let bien = resultados.iter().filter(|r| r.error.is_none()).count();
@@ -150,10 +166,13 @@ impl Dedicado {
 }
 
 /// Abre el servidor dedicado, le aplica el parche en memoria y revisa que haya conectado con Steam.
-pub async fn arrancar_dedicado(juego: Juego, emulador: String, rutas: &Rutas) -> Result<Dedicado> {
-    println!("Abriendo el servidor de partidas (NosgothServidor.exe)...");
+pub async fn arrancar_dedicado(juego: Juego, emulador: String, rutas: &Rutas, r: &Informe) -> Result<Dedicado> {
+    let ok = |t: &str| r(Nivel::Listo, t.to_string());
+    let aviso = |t: &str| r(Nivel::Atencion, t.to_string());
+    r(Nivel::Paso, "Abriendo el servidor de partidas...".into());
+    let r2 = r.clone();
     let proceso = tokio::task::spawn_blocking(move || {
-        dedicado::asegurar_steam(&mut |t| aviso(t));
+        dedicado::asegurar_steam(&mut |t| r2(Nivel::Atencion, t.to_string()));
         let inicio = SystemTime::now();
         dedicado::iniciar(&juego, &emulador, comun::PUERTO_JUEGO).map(|p| (p, inicio))
     })
@@ -161,6 +180,17 @@ pub async fn arrancar_dedicado(juego: Juego, emulador: String, rutas: &Rutas) ->
     .context("Falló el arranque del servidor dedicado")??;
     let (proceso, inicio) = proceso;
     let pid = proceso.id();
+    // El juego abre su propia ventana de consola aunque se lo lance sin ventana: se esconde apenas aparece
+    // (su registro se lee del archivo).
+    std::thread::spawn(move || {
+        for _ in 0..60 {
+            std::thread::sleep(Duration::from_millis(500));
+            if !comun::procesos::esta_vivo(pid) {
+                return;
+            }
+            comun::procesos::esconder_ventanas(pid);
+        }
+    });
     if let Some(repo) = &rutas.repo
         && repo.join("volcados").is_dir()
     {
@@ -169,7 +199,8 @@ pub async fn arrancar_dedicado(juego: Juego, emulador: String, rutas: &Rutas) ->
     ok(&format!("Servidor de partidas abierto (proceso {pid})."));
 
     // Sin el parche del script de acceso, el dedicado expulsa a todos los jugadores al autenticarlos.
-    let parche = tokio::task::spawn_blocking(move || parche_script::aplicar(pid, Duration::from_secs(90), |t| info(&t)));
+    let r3 = r.clone();
+    let parche = tokio::task::spawn_blocking(move || parche_script::aplicar(pid, Duration::from_secs(90), |t| r3(Nivel::Paso, t)));
     let steam = tokio::task::spawn_blocking(move || dedicado::conecto_con_steam(inicio, Duration::from_secs(40)));
     match parche.await {
         Ok(Ok(r)) if r.iter().all(|(_, e)| matches!(e, parche_script::Estado::Aplicado | parche_script::Estado::YaEstaba)) => {
@@ -180,31 +211,72 @@ pub async fn arrancar_dedicado(juego: Juego, emulador: String, rutas: &Rutas) ->
         Err(e) => aviso(&format!("No pude parchear el script de acceso: {e}")),
     }
     if let Ok(Some(false)) = steam.await {
-        println!();
-        aviso("ATENCIÓN: el servidor de partidas no pudo conectarse con Steam.");
-        aviso("Las partidas van a decir \"NoServers\". Abrí Steam, esperá a que inicie sesión y volvé a abrir el servidor.");
+        aviso("El servidor de partidas no pudo conectarse con Steam: las partidas van a decir \"NoServers\". Abrí Steam, esperá a que inicie sesión y volvé a prender el servidor.");
     }
     Ok(Dedicado { proceso })
 }
 
-/// Levanta todo: IP, router, página, firewall, paquete, emulador y servidor dedicado. Corre hasta Ctrl+C.
-pub async fn iniciar(op: Opciones, rutas: Rutas) -> Result<()> {
+/// Servidor en marcha: el emulador y, si se pidió, el servidor de partidas del juego.
+pub struct Alojamiento {
+    /// IP que hay que pasarles a los amigos.
+    pub ip: String,
+    /// La IP es la de la red de la casa (solo sirve para los que están conectados a la misma red).
+    pub es_la_de_la_casa: bool,
+    /// Paquete armado para los amigos, si se pudo.
+    pub paquete: Option<PathBuf>,
+    /// Faltan las reglas del firewall de Windows (crearlas necesita permiso de administrador).
+    pub falta_firewall: bool,
+    servidor: crate::Servidor,
+    dedicado: Option<Dedicado>,
+}
+
+impl Alojamiento {
+    /// Nombres de los jugadores con el juego conectado ahora.
+    pub fn conectados(&self) -> Vec<String> {
+        let interno = self.servidor.estado.bloquear();
+        interno.usuarios.todos().filter(|u| interno.conexiones.de_jugador(u.sem_id) > 0).map(|u| u.nickname.clone()).collect()
+    }
+
+    /// Archivo donde el emulador anota todo lo que pasa (una línea JSON por evento).
+    pub fn registro(&self) -> Option<PathBuf> {
+        self.servidor.estado.registro.ruta().map(|r| r.to_path_buf())
+    }
+
+    /// ¿Se prendió el servidor de partidas?
+    pub fn con_servidor_de_partidas(&self) -> bool {
+        self.dedicado.is_some()
+    }
+
+    /// Apaga el servidor de partidas y el emulador.
+    pub async fn apagar(self) {
+        if let Some(d) = self.dedicado {
+            d.cerrar();
+        }
+        self.servidor.detener().await;
+    }
+}
+
+/// Levanta todo: IP, router, página, firewall, paquete, emulador y servidor dedicado. Va contando cada paso.
+pub async fn levantar(op: Opciones, rutas: Rutas, consola: bool, r: Informe) -> Result<Alojamiento> {
+    let ok = |t: &str| r(Nivel::Listo, t.to_string());
+    let aviso = |t: &str| r(Nivel::Atencion, t.to_string());
     let mut config = Config::desde_entorno(rutas.servidor.clone());
+    config.consola = consola;
     if let Some(p) = op.puerto {
         config.puerto = p;
     }
     let puerto = config.puerto;
     let juego = match &op.juego {
         Some(c) => Juego::en(c).with_context(|| format!("No encontré Nosgoth en {}", c.display()))?,
-        None => Juego::buscar().context("No encontré Nosgoth instalado en Steam. Indicá la carpeta con --juego.")?,
+        None => Juego::buscar().context("No encontré Nosgoth instalado en Steam.")?,
     };
 
     let dir = tokio::task::spawn_blocking({
         let op = op.clone();
-        move || elegir_ip(&op, puerto)
+        let r = r.clone();
+        move || elegir_ip(&op, puerto, &r)
     })
     .await??;
-
     // Publicar la IP en la página (solo IPs públicas).
     let es_publica = dir.ip.parse::<Ipv4Addr>().is_ok_and(|i| !red::es_privada(i));
     if !op.sin_publicar && es_publica && let Some(repo) = &rutas.repo {
@@ -215,28 +287,29 @@ pub async fn iniciar(op: Opciones, rutas: Rutas) -> Result<()> {
         }
     }
 
-    match sistema::asegurar_firewall(&upnp::puertos_nosgoth(puerto)) {
-        sistema::Firewall::Creado => ok("Reglas del firewall creadas."),
-        sistema::Firewall::YaEstaba => {}
-        sistema::Firewall::FaltaAdministrador => {
-            aviso("Faltan las reglas del firewall. Abrí el servidor UNA vez como administrador para crearlas.")
+    let falta_firewall = match sistema::asegurar_firewall(&upnp::puertos_nosgoth(puerto)) {
+        sistema::Firewall::Creado => {
+            ok("Reglas del firewall creadas.");
+            false
         }
-    }
+        sistema::Firewall::YaEstaba => false,
+        sistema::Firewall::FaltaAdministrador => true,
+    };
 
     let zip = rutas.carpeta_paquete().join("Nosgoth-para-amigos.zip");
     let mut ips = vec![dir.ip.clone()];
     ips.extend(dir.ip_local.map(|i| i.to_string()));
     let paquete = match paquete::buscar_lanzador(rutas.repo.as_deref()) {
         Some(lanzador) => match paquete::armar(&zip, &lanzador, &ips) {
-            Ok(()) => true,
+            Ok(()) => Some(zip),
             Err(e) => {
                 aviso(&format!("No pude armar el paquete para los amigos: {e:#}"));
-                false
+                None
             }
         },
         None => {
             aviso(&format!("No encontré {} al lado de este programa: no armé el paquete para los amigos.", paquete::LANZADOR));
-            false
+            None
         }
     };
 
@@ -250,7 +323,7 @@ pub async fn iniciar(op: Opciones, rutas: Rutas) -> Result<()> {
     let dedicado = if op.sin_dedicado {
         None
     } else {
-        match arrancar_dedicado(juego, format!("http://127.0.0.1:{puerto}"), &rutas).await {
+        match arrancar_dedicado(juego, format!("http://127.0.0.1:{puerto}"), &rutas, &r).await {
             Ok(d) => Some(d),
             Err(e) => {
                 aviso(&format!("{e:#}"));
@@ -258,14 +331,22 @@ pub async fn iniciar(op: Opciones, rutas: Rutas) -> Result<()> {
             }
         }
     };
+    Ok(Alojamiento { ip: dir.ip, es_la_de_la_casa: dir.es_la_de_la_casa, paquete, falta_firewall, servidor, dedicado })
+}
 
+/// Levanta todo y corre hasta Ctrl+C (el programa de consola).
+pub async fn iniciar(op: Opciones, rutas: Rutas) -> Result<()> {
+    let a = levantar(op, rutas, true, informe_consola()).await?;
     println!();
     println!("=================================================================");
-    println!(" Servidor listo. IP para tus amigos: {}", dir.ip);
-    if dir.es_la_de_la_casa {
+    println!(" Servidor listo. IP para tus amigos: {}", a.ip);
+    if a.es_la_de_la_casa {
         println!("   (es la IP de tu casa: sirve solo para amigos conectados a tu misma red)");
     }
-    if paquete {
+    if a.falta_firewall {
+        println!(" ! Faltan las reglas del firewall: abrí el servidor UNA vez como administrador para crearlas.");
+    }
+    if let Some(zip) = &a.paquete {
         println!(" Mandales este archivo:  {}", zip.display());
         println!("   Ellos lo descomprimen y abren {}. Nada más.", paquete::LANZADOR);
     }
@@ -275,10 +356,7 @@ pub async fn iniciar(op: Opciones, rutas: Rutas) -> Result<()> {
 
     esperar_cierre().await;
     println!("Apagando...");
-    if let Some(d) = dedicado {
-        d.cerrar();
-    }
-    servidor.detener().await;
+    a.apagar().await;
     Ok(())
 }
 

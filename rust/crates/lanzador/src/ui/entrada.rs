@@ -495,7 +495,7 @@ impl Render for Entrada {
             .w_full()
             .px_3()
             .py_2()
-            .rounded_md()
+            .rounded(px(tema::RADIO))
             .border_1()
             .border_color(if enfocado { tema::acento() } else { tema::borde() })
             .bg(tema::campo())

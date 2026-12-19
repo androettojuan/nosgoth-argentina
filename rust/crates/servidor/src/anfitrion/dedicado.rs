@@ -44,22 +44,30 @@ pub fn iniciar(juego: &Juego, emulador: &str, puerto: u16) -> Result<Child> {
     if procesos::terminar_todos("NosgothServidor.exe") > 0 {
         std::thread::sleep(Duration::from_secs(2));
     }
-    Command::new(&exe)
-        .current_dir(juego.bin())
-        .args([
-            "server",
-            "MPFrontEnd?game=BCMPGame.GameInfo_Lobby_K",
-            &format!("-port={puerto}"),
-            "-unattended",
-            "-log=Servidor.log",
-            "-forcelogflush",
-            &format!("-phAddress={emulador}"),
-        ])
+    let mut orden = Command::new(&exe);
+    orden.current_dir(juego.bin()).args([
+        "server",
+        "MPFrontEnd?game=BCMPGame.GameInfo_Lobby_K",
+        &format!("-port={puerto}"),
+        "-unattended",
+        // `LOG=` solo elige el archivo; `-log` además abriría una consola.
+        "LOG=Servidor.log",
+        "-forcelogflush",
+        &format!("-phAddress={emulador}"),
+    ]);
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        const SIN_VENTANA: u32 = 0x0800_0000;
+        orden.creation_flags(SIN_VENTANA);
+    }
+    orden
         .spawn()
         .with_context(|| format!("No pude abrir {}", exe.display()))
 }
 
-fn archivo_log() -> Option<PathBuf> {
+/// Registro del servidor de partidas (`Mis documentos\My Games\Nosgoth\BCMPGame\Logs\Servidor.log`).
+pub fn archivo_log() -> Option<PathBuf> {
     Some(comun::juego::carpeta_logs()?.join("Servidor.log"))
 }
 

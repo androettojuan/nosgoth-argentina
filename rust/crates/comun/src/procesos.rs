@@ -212,6 +212,36 @@ mod windows {
     }
 }
 
+/// Esconde las ventanas visibles de un proceso. Devuelve cuántas escondió.
+#[cfg(windows)]
+pub fn esconder_ventanas(pid: u32) -> usize {
+    use windows_sys::Win32::Foundation::{HWND, LPARAM};
+    use windows_sys::Win32::UI::WindowsAndMessaging::{EnumWindows, GetWindowThreadProcessId, IsWindowVisible, SW_HIDE, ShowWindow};
+
+    struct Busqueda {
+        pid: u32,
+        escondidas: usize,
+    }
+    unsafe extern "system" fn revisar(ventana: HWND, datos: LPARAM) -> i32 {
+        let b = unsafe { &mut *(datos as *mut Busqueda) };
+        let mut duenio = 0u32;
+        unsafe { GetWindowThreadProcessId(ventana, &mut duenio) };
+        if duenio == b.pid && unsafe { IsWindowVisible(ventana) } != 0 {
+            unsafe { ShowWindow(ventana, SW_HIDE) };
+            b.escondidas += 1;
+        }
+        1
+    }
+    let mut b = Busqueda { pid, escondidas: 0 };
+    unsafe { EnumWindows(Some(revisar), &mut b as *mut Busqueda as LPARAM) };
+    b.escondidas
+}
+
+#[cfg(not(windows))]
+pub fn esconder_ventanas(_pid: u32) -> usize {
+    0
+}
+
 #[cfg(not(windows))]
 pub fn listar() -> Vec<Proceso> {
     Vec::new()

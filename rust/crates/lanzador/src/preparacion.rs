@@ -82,6 +82,11 @@ pub fn buscar_servidor(a: &Ajustes, aviso: &mut dyn FnMut(Aviso)) -> Result<Stri
     )
 }
 
+/// Primer servidor que responde, sin avisos ni guardar nada (para mostrar el estado en la ventana).
+pub fn servidor_disponible(a: &Ajustes) -> Option<String> {
+    candidatos(a).into_iter().find(|c| cliente::sondear(c, Duration::from_secs(3)) != Sonda::Nada)
+}
+
 /// Steam tiene que estar abierto: el juego inicia sesión con tu cuenta de Steam.
 /// Si no hay sesión, el juego se queda colgado en "Connecting to Online Suite", así que se espera a que la haya.
 fn asegurar_steam(aviso: &mut dyn FnMut(Aviso)) -> Result<()> {

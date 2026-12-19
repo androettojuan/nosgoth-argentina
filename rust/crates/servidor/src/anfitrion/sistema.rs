@@ -60,9 +60,14 @@ pub enum Firewall {
     FaltaAdministrador,
 }
 
+/// ¿Ya están las reglas del firewall?
+pub fn reglas_firewall_creadas() -> bool {
+    netsh(&["advfirewall", "firewall", "show", "rule", &format!("name=\"{REGLA_TCP}\"")])
+}
+
 /// Permite la entrada de los puertos de Nosgoth en el firewall de Windows (solo se puede como administrador).
 pub fn asegurar_firewall(puertos: &[(Protocolo, u16)]) -> Firewall {
-    if netsh(&["advfirewall", "firewall", "show", "rule", &format!("name=\"{REGLA_TCP}\"")]) {
+    if reglas_firewall_creadas() {
         return Firewall::YaEstaba;
     }
     let lista = |p: Protocolo| puertos.iter().filter(|(x, _)| *x == p).map(|(_, n)| n.to_string()).collect::<Vec<_>>().join(",");

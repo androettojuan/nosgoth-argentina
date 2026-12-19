@@ -54,6 +54,18 @@ pub fn sondear(servidor: &str, espera: Duration) -> Sonda {
     }
 }
 
+/// Cuántos jugadores hay conectados ahora. Desde afuera el servidor da solo el número; desde la PC del
+/// servidor da el detalle de cada uno y se cuentan los que tienen el juego conectado.
+pub fn conectados(servidor: &str) -> Option<usize> {
+    let mut r = agente(Duration::from_secs(3)).get(format!("{}/__admin/estado", base(servidor))).call().ok()?;
+    let v: serde_json::Value = serde_json::from_str(&r.body_mut().read_to_string().ok()?).ok()?;
+    if let Some(n) = v.get("conectados").and_then(|n| n.as_u64()) {
+        return Some(n as usize);
+    }
+    let usuarios = v.get("usuarios")?.as_array()?;
+    Some(usuarios.iter().filter(|u| u.get("conexionesWs").and_then(|c| c.as_u64()).unwrap_or(0) > 0).count())
+}
+
 /// IP vigente publicada en la página del servidor (así, si cambia, nadie tiene que bajar nada de nuevo).
 pub fn servidor_de_la_pagina() -> Option<String> {
     let mut r = agente(Duration::from_secs(6)).get(comun::URL_SERVIDOR_WEB).call().ok()?;

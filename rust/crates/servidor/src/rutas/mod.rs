@@ -91,10 +91,11 @@ fn lista_vacia(_: &Arc<Estado>, _: &Ctx) -> Respuesta {
 /// Atiende un pedido HTTP (que no sea WebSocket).
 pub fn atender(estado: &Arc<Estado>, ctx: &Ctx) -> Atendido {
     let atendido = |respuesta, origen| Atendido { respuesta, origen };
-    // Administración solo desde esta PC (el emulador puede quedar expuesto a internet); afuera solo se ve si está vivo.
+    // Administración solo desde esta PC (el emulador puede quedar expuesto a internet); afuera solo se ve si está
+    // vivo y cuántos jugadores hay conectados (sin nombres ni datos de nadie).
     if ctx.ruta.starts_with("/__admin") && !comun::red::es_esta_pc(ctx.remoto.ip()) {
         let r = if ctx.clave() == "GET /__admin/estado" {
-            Respuesta::ok(serde_json::json!({ "ok": true }))
+            Respuesta::ok(serde_json::json!({ "ok": true, "conectados": admin::conectados(estado) }))
         } else {
             Respuesta::error(403, "Sólo desde la PC del servidor")
         };

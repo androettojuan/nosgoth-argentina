@@ -7,6 +7,12 @@ use serde_json::{Value, json};
 use crate::estado::Estado;
 use crate::http::{Ctx, Respuesta};
 
+/// Jugadores con el juego abierto y conectado ahora.
+pub(super) fn conectados(estado: &Arc<Estado>) -> usize {
+    let interno = estado.bloquear();
+    interno.usuarios.todos().filter(|u| interno.conexiones.de_jugador(u.sem_id) > 0).count()
+}
+
 pub(super) fn estado(estado: &Arc<Estado>, _: &Ctx) -> Respuesta {
     let interno = estado.bloquear();
     let usuarios: Vec<Value> = interno

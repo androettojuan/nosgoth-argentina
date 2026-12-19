@@ -13,10 +13,13 @@ path = "src/main.rs"
 [dependencies]
 anyhow = "1.0.105"
 base64 = "0.23.1"
+chrono = { version = "0.4.46", default-features = false, features = ["clock", "std"] }
 comun = { package = "nosgoth-comun", path = "../comun" }
 dirs = "7.0.0"
 image = { version = "0.25.10", default-features = false, features = ["png", "jpeg", "bmp", "gif", "webp"] }
 serde = { version = "1.0.230", features = ["derive"] }
+servidor = { package = "nosgoth-servidor", path = "../servidor" }
+tokio = { version = "1.54.2", features = ["rt-multi-thread", "time"] }
 serde_json = { version = "1.0.157", features = ["preserve_order"] }
 ureq = { version = "3.6.0", default-features = false, features = ["native-tls"] }
 unicode-segmentation = "1.14.0"
@@ -26,10 +29,13 @@ unicode-segmentation = "1.14.0"
 [target.'cfg(windows)'.dependencies]
 gpui = { version = "0.3.0", default-features = false }
 gpui_platform_windows = { version = "0.3.0", default-features = false, features = ["d3d11"] }
+raw-window-handle = "0.6"
 windows = { version = "0.62", features = [
     "Win32_Foundation",
     "Win32_Storage_FileSystem",
     "Win32_System_Com",
+    "Win32_System_LibraryLoader",
+    "Win32_System_Threading",
     "Win32_UI_HiDpi",
     "Win32_UI_Shell",
     "Win32_UI_WindowsAndMessaging",

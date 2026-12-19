@@ -147,7 +147,7 @@ async fn ejecutar(cli: Cli) -> Result<()> {
         }
         Some(Comando::Dedicado { juego: carpeta, emulador }) => {
             let juego = juego(carpeta)?;
-            anfitrion::arrancar_dedicado(juego, emulador, &Rutas::desde(raiz)).await?;
+            anfitrion::arrancar_dedicado(juego, emulador, &Rutas::desde(raiz), &anfitrion::informe_consola()).await?;
             Ok(())
         }
         Some(Comando::ParchearScript { pid, espera }) => {
