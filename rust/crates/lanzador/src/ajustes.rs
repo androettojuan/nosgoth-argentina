@@ -43,7 +43,7 @@ pub struct Alojar {
 
 impl Default for Alojar {
     fn default() -> Self {
-        Alojar { ip: String::new(), puerto: 0, abrir_router: true, publicar_ip: true, servidor_partidas: true }
+        Alojar { ip: String::new(), puerto: 0, abrir_router: true, publicar_ip: false, servidor_partidas: true }
     }
 }
 
@@ -167,6 +167,7 @@ mod pruebas {
         let a = Ajustes::cargar_de(&dir);
         assert_eq!(a.servidor, "x");
         assert!(a.cerrar_al_jugar);
+        assert!(!a.alojar.publicar_ip, "la IP no se publica sin que se elija");
         std::fs::write(dir.join("config.json"), "{roto").unwrap();
         assert_eq!(Ajustes::cargar_de(&dir), Ajustes::default());
         std::fs::remove_dir_all(dir).ok();
